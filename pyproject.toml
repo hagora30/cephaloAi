@@ -24,3 +24,9 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 cephaloai = ["py.typed"]
+
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
