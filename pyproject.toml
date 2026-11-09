@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cephaloai"
+dynamic = ["version"]  # single source of truth: src/cephaloai/__init__.py
+description = "Automated cephalometric landmark detection and tracing, built as an end-to-end MLOps portfolio project."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []  # added milestone by milestone, when first needed
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+]
+
+[tool.setuptools.dynamic]
+version = { attr = "cephaloai.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cephaloai = ["py.typed"]
