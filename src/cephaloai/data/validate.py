@@ -25,6 +25,11 @@ from cephaloai.data.aariz import (
 PIXEL_SIZE_RANGE_MM = (0.05, 0.25)
 
 
+# Junior/senior disagreements above these distances (mm) are counted and the worst are listed.
+DISAGREEMENT_THRESHOLDS_MM = (2.0, 5.0, 10.0)
+WORST_LISTED = 10
+
+
 @dataclass
 class Report:
     problems: list[str] = field(default_factory=list)
@@ -51,8 +56,7 @@ def validate(root: Path, expected_counts: Mapping[str, int] | None = None) -> Re
     seen_ids: set[str] = set()
     machine_counts: Counter[str] = Counter()
     machine_sizes: dict[str, set[float]] = defaultdict(set)
-    diffs_mm: list[float] = []
-
+    pairs_mm: list[tuple[float, str, str]] = []
     for split, mode in SPLIT_MODES.items():
         images = list_images(root, split)
         report.info.append(f"{split}: {len(images)} images (expected {expected[split]})")
@@ -109,8 +113,13 @@ def validate(root: Path, expected_counts: Mapping[str, int] | None = None) -> Re
 
             if pixel_mm is not None and len(found) == len(ANNOTATORS):
                 junior, senior = (found[name] for name in ANNOTATORS)
-                diffs_mm.extend(
-                    math.hypot(junior[s][0] - senior[s][0], junior[s][1] - senior[s][1]) * pixel_mm
+                pairs_mm.extend(
+                    (
+                        math.hypot(junior[s][0] - senior[s][0], junior[s][1] - senior[s][1])
+                        * pixel_mm,
+                        ceph_id,
+                        s,
+                    )
                     for s in LANDMARK_SYMBOLS
                 )
 
@@ -126,13 +135,20 @@ def validate(root: Path, expected_counts: Mapping[str, int] | None = None) -> Re
         if any(not low <= value <= high for value in sizes):
             report.problems.append(f"{machine}: pixel size {sizes} outside {PIXEL_SIZE_RANGE_MM}")
 
-    if diffs_mm:
+    if pairs_mm:
+        diffs_mm = [distance for distance, _, _ in pairs_mm]
         report.mean_annotator_diff_mm = statistics.fmean(diffs_mm)
         report.info.append(
             f"junior vs senior radial difference: mean {report.mean_annotator_diff_mm:.3f} mm, "
             f"median {statistics.median(diffs_mm):.3f} mm, max {max(diffs_mm):.2f} mm "
             "(paper reports about 0.49 mm mean)"
         )
+        for threshold in DISAGREEMENT_THRESHOLDS_MM:
+            count = sum(distance > threshold for distance in diffs_mm)
+            report.info.append(f"pairs above {threshold} mm: {count} of {len(diffs_mm)}")
+        report.info.append("largest junior/senior disagreements:")
+        for distance, ceph_id, symbol in sorted(pairs_mm, reverse=True)[:WORST_LISTED]:
+            report.info.append(f"  {distance:.1f} mm  {ceph_id}  {symbol}")
     return report
 
 
