@@ -8,7 +8,7 @@ dynamic = ["version"]  # single source of truth: src/cephaloai/__init__.py
 description = "Automated cephalometric landmark detection and tracing, built as an end-to-end MLOps portfolio project."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []  # added milestone by milestone, when first needed
+dependencies = ["pillow>=10.3"]  # added milestone by milestone, when first needed
 
 [project.optional-dependencies]
 dev = [
@@ -17,6 +17,7 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "dvc>=3.50",
+
     "pre-commit>=3.8",
 ]
 
