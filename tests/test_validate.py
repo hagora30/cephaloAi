@@ -78,3 +78,14 @@ def test_image_missing_from_csv_is_reported(mini_aariz: Path) -> None:
 def test_corrupt_image_is_reported(mini_aariz: Path) -> None:
     (mini_aariz / "train" / "Cephalograms" / "id_train.png").write_bytes(b"not a png")
     assert any("unreadable or corrupt" in p for p in _run(mini_aariz).problems)
+
+
+def test_largest_annotator_disagreements_are_listed(mini_aariz: Path) -> None:
+    path = annotation_path(mini_aariz, "train", SENIOR, "id_train")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["landmarks"][0]["value"]["x"] = 90  # junior x is 10: an 80 px = 8.0 mm disagreement
+    path.write_text(json.dumps(data), encoding="utf-8")
+    info = _run(mini_aariz).info
+    assert "  8.0 mm  id_train  A" in info
+    assert "pairs above 5.0 mm: 1 of 87" in info
+    assert "pairs above 10.0 mm: 0 of 87" in info
