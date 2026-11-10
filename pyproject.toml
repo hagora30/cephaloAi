@@ -16,6 +16,7 @@ dev = [
     "pytest-cov>=5",
     "ruff>=0.6",
     "mypy>=1.11",
+    "dvc>=3.50",
     "pre-commit>=3.8",
 ]
 
@@ -49,8 +50,5 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "PT", "RUF"]
 [tool.mypy]
 python_version = "3.10"
 strict = true
-files = ["src", "tests", "tools"]
-mypy_path = "tools"
+files = ["src", "tests"]
 warn_unused_configs = true
-
-pythonpath = ["tools"]
