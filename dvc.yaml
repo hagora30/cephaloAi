@@ -1,0 +1,10 @@
+stages:
+  manifest:
+    cmd: python -m cephaloai.data.manifest data/aariz data/manifest.csv --contested-mm 10
+    deps:
+      - data/aariz
+      - src/cephaloai/data/aariz.py
+      - src/cephaloai/data/validate.py
+      - src/cephaloai/data/manifest.py
+    outs:
+      - data/manifest.csv
