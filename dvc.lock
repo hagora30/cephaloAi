@@ -1,0 +1,28 @@
+schema: '2.0'
+stages:
+  manifest:
+    cmd: python -m cephaloai.data.manifest data/aariz data/manifest.csv
+      --contested-mm 10
+    deps:
+    - path: data/aariz
+      hash: md5
+      md5: 2f5a227633117ff033475b4eceab0207.dir
+      size: 4239068782
+      nfiles: 4003
+    - path: src/cephaloai/data/aariz.py
+      hash: md5
+      md5: 166f87d6757de92c473258fe06decd79
+      size: 2540
+    - path: src/cephaloai/data/manifest.py
+      hash: md5
+      md5: fc72c694b512f373e548c4da694352c5
+      size: 4144
+    - path: src/cephaloai/data/validate.py
+      hash: md5
+      md5: 6d409bec412171bf0a96a9c60a3d3925
+      size: 6977
+    outs:
+    - path: data/manifest.csv
+      hash: md5
+      md5: 550d3a0272abf19daf6c176d4d31efba
+      size: 545751
