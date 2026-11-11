@@ -79,3 +79,8 @@ def list_images(root: Path, split: str) -> list[Path]:
 
 def annotation_path(root: Path, split: str, annotator: str, ceph_id: str) -> Path:
     return root / split / "Annotations" / "Cephalometric Landmarks" / annotator / f"{ceph_id}.json"
+
+
+def symbol_key(symbol: str) -> str:
+    """Column-safe name for a landmark symbol (the backtick marks soft-tissue points)."""
+    return symbol.replace("`", "_st")
