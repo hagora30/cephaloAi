@@ -8,3 +8,13 @@ stages:
       - src/cephaloai/data/manifest.py
     outs:
       - data/manifest.csv
+  cache_images:
+    cmd: python -m cephaloai.data.cache data/aariz data/manifest.csv data/images_768.npy --size 768
+    deps:
+      - data/aariz
+      - data/manifest.csv
+      - src/cephaloai/data/cache.py
+      - src/cephaloai/data/imaging.py
+      - src/cephaloai/data/records.py
+    outs:
+      - data/images_768.npy
