@@ -44,3 +44,13 @@ def test_augmentation_is_reproducible_per_epoch_and_varies_between_epochs(
     assert torch.equal(first, dataset[0]["heatmaps"])
     dataset.set_epoch(1)
     assert not torch.equal(first, dataset[0]["heatmaps"])
+
+
+def test_input_size_resizes_images_and_targets_consistently(
+    mini_aariz: Path, tmp_path: Path
+) -> None:
+    base = _dataset(mini_aariz, tmp_path)
+    resized = AarizDataset(base.records, base.cache_path, base.config, input_size=32)
+    item = resized[0]
+    assert tuple(item["image"].shape) == (1, 32, 32)
+    assert tuple(item["heatmaps"].shape) == (29, 8, 8)
