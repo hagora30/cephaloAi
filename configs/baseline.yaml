@@ -8,7 +8,7 @@ batch_size: 4
 lr: 0.0005
 weight_decay: 0.0001
 sigma: 2.5
-foreground_boost: 10.0
+foreground_boost: 50.0
 augment: true
 amp: true
 num_workers: 2
