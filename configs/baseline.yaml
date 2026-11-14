@@ -1,0 +1,15 @@
+# Baseline fine-tune: ImageNet-pretrained HRNet-W32 + FPN decoder on Aariz (768x768, stride 4).
+# Every key is a field of cephaloai.train.TrainConfig; command-line flags override these values.
+backbone: hrnet_w32
+pretrained: true
+decoder_channels: 128
+epochs: 60
+batch_size: 4
+lr: 0.0005
+weight_decay: 0.0001
+sigma: 2.5
+foreground_boost: 10.0
+augment: true
+amp: true
+num_workers: 2
+seed: 0
