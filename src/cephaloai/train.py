@@ -39,7 +39,7 @@ class TrainConfig:
     lr: float = 5e-4
     weight_decay: float = 1e-4
     sigma: float = 2.5
-    foreground_boost: float = 10.0
+    foreground_boost: float = 50.0
     augment: bool = True
     amp: bool = True
     num_workers: int = 2
@@ -52,6 +52,7 @@ class TrainConfig:
     experiment: str = "cephaloai"
     max_minutes: float | None = None
     smoke: bool = False
+    input_size: int | None = None  # resize cached images on the fly (used by --smoke)
 
     def __post_init__(self) -> None:
         self.manifest = Path(self.manifest)
@@ -64,11 +65,12 @@ def smoke_config(config: TrainConfig) -> TrainConfig:
     return dataclasses.replace(
         config,
         backbone="resnet18",
-        pretrained=False,
         decoder_channels=32,
-        epochs=30,
+        epochs=40,
         batch_size=2,
-        lr=1e-3,
+        lr=5e-4,
+        sigma=2.0,
+        input_size=256,
         limit_train=6,
         num_workers=0,
         mlflow=False,
@@ -158,8 +160,10 @@ def train(config: TrainConfig) -> dict[str, float]:
 
     train_sample = SampleConfig(stride=STRIDE, sigma=config.sigma, augment=config.augment)
     eval_sample = dataclasses.replace(train_sample, augment=False)
-    train_set = AarizDataset(train_records, config.cache, train_sample, seed=config.seed)
-    valid_set = AarizDataset(valid_records, config.cache, eval_sample)
+    train_set = AarizDataset(
+        train_records, config.cache, train_sample, seed=config.seed, input_size=config.input_size
+    )
+    valid_set = AarizDataset(valid_records, config.cache, eval_sample, input_size=config.input_size)
 
     model = HeatmapNet(
         config.backbone, pretrained=config.pretrained, decoder_channels=config.decoder_channels
@@ -173,6 +177,18 @@ def train(config: TrainConfig) -> dict[str, float]:
         optimizer, T_max=config.epochs, eta_min=config.lr * 0.01
     )
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+
+    first = train_set[0]
+    zero_loss = heatmap_loss(
+        torch.zeros_like(first["heatmaps"])[None],
+        first["heatmaps"][None],
+        first["weights"][None],
+        config.foreground_boost,
+    )
+    print(
+        f"reference: a model predicting zeros everywhere scores a loss of {float(zero_loss):.5f}; "
+        "a training loss stuck near that value means the model has collapsed"
+    )
 
     out_dir = config.out_dir
     last_path, best_path = out_dir / "last.pt", out_dir / "best.pt"
@@ -281,7 +297,7 @@ def train(config: TrainConfig) -> dict[str, float]:
     result["best_valid_clean_mre"] = best_mre
     if config.smoke:
         final_mre = result["valid_mre"]
-        ok = final_mre < 0.7 * baseline_mre
+        ok = final_mre < 0.5 * baseline_mre
         result["smoke_ok"] = 1.0 if ok else 0.0
         verdict = "SMOKE OK" if ok else "SMOKE FAILED"
         print(f"{verdict}: MRE {baseline_mre:.1f} mm -> {final_mre:.1f} mm")
