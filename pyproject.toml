@@ -8,7 +8,10 @@ dynamic = ["version"]  # single source of truth: src/cephaloai/__init__.py
 description = "Automated cephalometric landmark detection and tracing, built as an end-to-end MLOps portfolio project."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []  # added milestone by milestone, when first needed
+dependencies = [
+    "numpy>=1.26",
+    "pillow>=10.3",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -17,6 +20,26 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "pre-commit>=3.8",
+    "dvc>=3.50",
+]
+# M3-M5: training, tracking, reports.  Install with: pip install -e ".[dev,train]"
+train = [
+    "torch>=2.3",
+    "torchvision>=0.18",
+    "timm>=1.0",
+    "mlflow>=2.14",
+    "pyyaml>=6",
+    "matplotlib>=3.8",
+]
+# M7: inference API
+serve = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "python-multipart>=0.0.9",
+]
+# M8: drift checks
+monitor = [
+    "scipy>=1.11",
 ]
 
 [tool.setuptools.dynamic]
@@ -28,29 +51,45 @@ where = ["src"]
 [tool.setuptools.package-data]
 cephaloai = ["py.typed"]
 
-
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
 addopts = "-ra --strict-markers --strict-config"
 
+[tool.coverage.run]
+source = ["cephaloai"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
 
 [tool.ruff]
 line-length = 100
 target-version = "py310"
-src = ["src", "tests" , "tools"]
+src = ["src", "tests"]
 
 [tool.ruff.lint]
 # E/F/W: pycodestyle + pyflakes   I: import order      UP: modern Python syntax
 # B: likely bugs                  SIM: simplifications  PT: pytest style   RUF: ruff extras
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "PT", "RUF"]
 
-
 [tool.mypy]
 python_version = "3.10"
 strict = true
-files = ["src", "tests", "tools"]
-mypy_path = "tools"
-warn_unused_configs = true
+files = ["src", "tests"]
 
-pythonpath = ["tools"]
+# Optional heavy libraries are not installed in every environment (CI installs only "dev").
+[[tool.mypy.overrides]]
+module = [
+    "torch.*",
+    "torchvision.*",
+    "timm.*",
+    "mlflow.*",
+    "matplotlib.*",
+    "scipy.*",
+    "fastapi.*",
+    "uvicorn.*",
+    "yaml",
+]
+ignore_missing_imports = true

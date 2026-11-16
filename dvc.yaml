@@ -1,0 +1,20 @@
+stages:
+  manifest:
+    cmd: python -m cephaloai.data.manifest data/aariz data/manifest.csv --contested-mm 10
+    deps:
+      - data/aariz
+      - src/cephaloai/data/aariz.py
+      - src/cephaloai/data/validate.py
+      - src/cephaloai/data/manifest.py
+    outs:
+      - data/manifest.csv
+  cache_images:
+    cmd: python -m cephaloai.data.cache data/aariz data/manifest.csv data/images_768.npy --size 768
+    deps:
+      - data/aariz
+      - data/manifest.csv
+      - src/cephaloai/data/cache.py
+      - src/cephaloai/data/imaging.py
+      - src/cephaloai/data/records.py
+    outs:
+      - data/images_768.npy
