@@ -46,7 +46,7 @@ def render_tracing(
     measurements: list[Measurement],
 ) -> Image.Image:
     """image: (H, W) grayscale; points: (29, 2) landmarks in the pixel frame of this image."""
-    height, width = image.shape
+    height = image.shape[0]
     canvas = Image.fromarray(image).convert("RGBA")
     where = {
         symbol: (float(points[i, 0]), float(points[i, 1]))
