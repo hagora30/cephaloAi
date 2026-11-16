@@ -26,8 +26,8 @@ def test_dots_are_coloured_by_tissue_type_and_image_size_is_preserved() -> None:
 
 def test_reference_lines_are_drawn_between_landmarks() -> None:
     background = np.zeros((400, 500), dtype=np.uint8)
-    points = np.zeros((29, 2)) + (400.0, 350.0)  # park every landmark in one corner...
-    points[LANDMARK_SYMBOLS.index("S")] = (100, 150)  # ...except the SN line
+    points = np.full((29, 2), (400.0, 350.0))  # park every landmark in one corner...
+    points[LANDMARK_SYMBOLS.index("S")] = (100, 150)  # ...except the ends of the SN line
     points[LANDMARK_SYMBOLS.index("N")] = (300, 150)
     canvas = np.asarray(render_tracing(background, points, []))
     assert tuple(canvas[150, 200]) == (255, 160, 40)  # midpoint of the orange S-N line
