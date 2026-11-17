@@ -40,12 +40,36 @@ def _label(symbol: str) -> str:
     return symbol.replace("`", "'")
 
 
+def _wrap(
+    text: str, font: ImageFont.ImageFont | ImageFont.FreeTypeFont, max_width: float
+) -> list[str]:
+    """Greedy word wrap using the real rendered width of the text."""
+    ruler = ImageDraw.Draw(Image.new("L", (1, 1)))
+    lines: list[str] = []
+    current = ""
+    for word in text.split():
+        candidate = f"{current} {word}".strip()
+        if not current or ruler.textlength(candidate, font=font) <= max_width:
+            current = candidate
+        else:
+            lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    return lines
+
+
 def render_tracing(
     image: NDArray[np.uint8],
     points: NDArray[np.float64],
     measurements: list[Measurement],
+    notice: str | None = None,
 ) -> Image.Image:
-    """image: (H, W) grayscale; points: (29, 2) landmarks in the pixel frame of this image."""
+    """image: (H, W) grayscale; points: (29, 2) landmarks in the pixel frame of this image.
+
+    notice, if given, is drawn as a red banner above the caption (used for input warnings).
+    """
+
     height = image.shape[0]
     canvas = Image.fromarray(image).convert("RGBA")
     where = {
@@ -80,6 +104,18 @@ def render_tracing(
         for i, line in enumerate(lines):
             overlay_draw.text((8, 6 + i * spacing), line, fill=(255, 255, 255, 255), font=font)
         canvas = Image.alpha_composite(canvas, overlay)
+
+    if notice:
+        lines_of_notice = _wrap(notice, font, canvas.width - 16)
+        spacing = font_size + 4
+        banner_height = len(lines_of_notice) * spacing + 12
+        top = height - font_size - 16 - banner_height
+        banner = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+        banner_draw = ImageDraw.Draw(banner)
+        banner_draw.rectangle((0, top, canvas.width, top + banner_height), fill=(170, 20, 20, 225))
+        for i, line in enumerate(lines_of_notice):
+            banner_draw.text((8, top + 6 + i * spacing), line, fill=(255, 255, 255, 255), font=font)
+        canvas = Image.alpha_composite(canvas, banner)
 
     caption_draw = ImageDraw.Draw(canvas)
     caption_draw.text((8, height - font_size - 8), CAPTION, fill=(200, 200, 200), font=font)
