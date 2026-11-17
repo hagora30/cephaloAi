@@ -12,6 +12,7 @@ import torch
 from numpy.typing import NDArray
 from PIL import Image
 
+from cephaloai.checks import plausibility_warnings
 from cephaloai.data.aariz import IMAGE_SUFFIXES, LANDMARK_SYMBOLS
 from cephaloai.data.heatmaps import decode_heatmaps
 from cephaloai.data.imaging import normalize_intensity, resize_affine, resize_gray, to_gray_uint8
@@ -23,7 +24,10 @@ from cephaloai.tracing import render_tracing
 INPUT_SIZE = 768
 STRIDE = 4
 DISPLAY_MAX_SIDE = 1400
-DISCLAIMER = "Research prototype. Not a medical device. No clinical accuracy is claimed."
+DISCLAIMER = (
+    "Research prototype. Not a medical device. No clinical accuracy is claimed. "
+    "Trained and evaluated only on the Aariz dataset (a single center)."
+)
 
 
 @dataclass
@@ -59,13 +63,12 @@ def find_images(path: Path) -> list[Path]:
     return sorted(p for p in path.iterdir() if p.suffix.lower() in IMAGE_SUFFIXES)
 
 
-def trace_image(
-    predictor: Predictor, path: Path, pixel_size_mm: float | None, out_dir: Path
-) -> dict[str, Any]:
-    """Predict, measure and render one image; writes <name>_tracing.png and <name>.json."""
-    with Image.open(path) as image:
-        prediction = predictor.predict(image)
-        gray = to_gray_uint8(image)
+def analyze_image(
+    predictor: Predictor, image: Image.Image, name: str, pixel_size_mm: float | None
+) -> tuple[dict[str, Any], Image.Image]:
+    """Predict, measure and render one image. Returns the JSON-ready record and the tracing."""
+    prediction = predictor.predict(image)
+    gray = to_gray_uint8(image)
     height, width = prediction.size_hw
     measurements = measure(prediction.points, pixel_size_mm)
 
@@ -74,15 +77,16 @@ def trace_image(
     shown = resize_gray(Image.fromarray(gray), display_hw)
     shown = np.asarray(np.rint(normalize_intensity(shown) * 255.0), dtype=np.uint8)
     points = resize_affine((height, width), display_hw).apply(prediction.points)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    render_tracing(shown, points, measurements).save(out_dir / f"{path.stem}_tracing.png")
+    warnings = plausibility_warnings(width, height, pixel_size_mm, measurements)
+    notice = warnings[0] if pixel_size_mm is not None and warnings else None
+    tracing = render_tracing(shown, points, measurements, notice)
 
     record: dict[str, Any] = {
-        "image": path.name,
+        "image": name,
         "width": width,
         "height": height,
         "pixel_size_mm": pixel_size_mm,
-        "model": {"checkpoint": str(predictor.checkpoint), "epoch": predictor.epoch},
+        "model": {"checkpoint": predictor.checkpoint.name, "epoch": predictor.epoch},
         "landmarks": {
             symbol: {
                 "x": round(float(prediction.points[i, 0]), 2),
@@ -92,8 +96,20 @@ def trace_image(
             for i, symbol in enumerate(LANDMARK_SYMBOLS)
         },
         "measurements": measurement_dicts(measurements),
+        "warnings": warnings,
         "disclaimer": DISCLAIMER,
     }
+    return record, tracing
+
+
+def trace_image(
+    predictor: Predictor, path: Path, pixel_size_mm: float | None, out_dir: Path
+) -> dict[str, Any]:
+    """Analyze one file; writes <name>_tracing.png and <name>.json to out_dir."""
+    with Image.open(path) as image:
+        record, tracing = analyze_image(predictor, image, path.name, pixel_size_mm)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tracing.save(out_dir / f"{path.stem}_tracing.png")
     text = json.dumps(record, indent=2, allow_nan=False)  # strict JSON: NaN would raise here
     (out_dir / f"{path.stem}.json").write_text(text, encoding="utf-8")
     return record
