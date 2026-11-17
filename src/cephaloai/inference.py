@@ -77,7 +77,9 @@ def analyze_image(
     shown = resize_gray(Image.fromarray(gray), display_hw)
     shown = np.asarray(np.rint(normalize_intensity(shown) * 255.0), dtype=np.uint8)
     points = resize_affine((height, width), display_hw).apply(prediction.points)
-    tracing = render_tracing(shown, points, measurements)
+    warnings = plausibility_warnings(width, height, pixel_size_mm, measurements)
+    notice = warnings[0] if pixel_size_mm is not None and warnings else None
+    tracing = render_tracing(shown, points, measurements, notice)
 
     record: dict[str, Any] = {
         "image": name,
@@ -94,7 +96,7 @@ def analyze_image(
             for i, symbol in enumerate(LANDMARK_SYMBOLS)
         },
         "measurements": measurement_dicts(measurements),
-        "warnings": plausibility_warnings(width, height, pixel_size_mm, measurements),
+        "warnings": warnings,
         "disclaimer": DISCLAIMER,
     }
     return record, tracing
