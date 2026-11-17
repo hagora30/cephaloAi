@@ -40,3 +40,14 @@ def test_measurement_panel_darkens_the_corner_and_none_values_are_skipped() -> N
     without = np.asarray(render_tracing(background, _spread_points(), []))
     assert with_panel[2, 2].sum() < without[2, 2].sum()  # dark panel behind the text
     assert (with_panel[395:, 490:] == without[395:, 490:]).all()  # far corner untouched
+
+
+def test_notice_is_drawn_as_a_red_banner_above_the_caption() -> None:
+    background = np.full((400, 500), 200, dtype=np.uint8)
+    with_notice = render_tracing(background, _spread_points(), [], notice="Check the pixel size.")
+    plain = render_tracing(background, _spread_points(), [])
+    r, g, b = np.asarray(with_notice)[360, 3]
+    assert r > 150
+    assert g < 80
+    assert b < 80
+    assert tuple(np.asarray(plain)[360, 3]) == (200, 200, 200)
