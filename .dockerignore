@@ -8,6 +8,8 @@ models
 tests
 configs
 scans
+logs
+monitoring
 mlruns
 mlflow.db
 *.pt
