@@ -1,4 +1,5 @@
 import io
+import json
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +15,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from cephaloai.api import create_app  # noqa: E402
 from cephaloai.model import HeatmapNet  # noqa: E402
+from cephaloai.monitoring import read_logs  # noqa: E402
 
 
 def _checkpoint(path: Path) -> Path:
@@ -117,3 +119,25 @@ def test_batch_reports_each_file_separately(tmp_path: Path) -> None:
     assert response.status_code == 200
     assert len(results[0]["landmarks"]) == 29
     assert results[1] == {"image": "bad.png", "error": "the file is not a readable image"}
+
+
+def test_requests_are_logged_without_file_names_and_stats_are_exposed(tmp_path: Path) -> None:
+    log_dir = tmp_path / "logs"
+    with TestClient(create_app(_checkpoint(tmp_path / "w.pt"), log_dir=log_dir)) as client:
+        client.post(
+            "/predict",
+            files={"file": ("secret-name.png", _png(), "image/png")},
+            data={"pixel_size_mm": "0.1"},
+        )
+        client.post("/predict", files={"file": ("x.png", b"bad", "image/png")})
+        client.get("/health")  # not a monitored endpoint
+        stats = client.get("/stats").json()
+    records = read_logs(log_dir)
+    assert [r["status"] for r in records] == [200, 400]
+    image = records[0]["images"][0]
+    assert image["pixel_size_provided"] is True
+    assert {"width", "height", "intensity_mean", "confidence_min"} <= set(image)
+    assert "secret-name" not in json.dumps(records)
+    assert stats["requests"] == 2
+    assert stats["failures"] == 1
+    assert stats["window"] == 1
