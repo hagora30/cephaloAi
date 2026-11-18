@@ -38,6 +38,7 @@ service_account*.json
 /outputs/
 /checkpoints/
 /mlruns/
+/logs/
 /mlartifacts/
 mlflow.db
 *.pt
