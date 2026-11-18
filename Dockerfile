@@ -2,7 +2,8 @@ FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    CEPHALOAI_CHECKPOINT=/models/best_weights.pt
+    CEPHALOAI_CHECKPOINT=/models/best_weights.pt \
+    CEPHALOAI_LOG_DIR=/logs
 
 WORKDIR /app
 
@@ -16,7 +17,7 @@ COPY src ./src
 RUN pip install ".[serve]"
 
 # Weights are NOT baked into the image: mount them at /models (see docker-compose.yml).
-RUN useradd --create-home appuser
+RUN useradd --create-home appuser && mkdir -p /logs && chown appuser /logs
 USER appuser
 
 EXPOSE 8000
