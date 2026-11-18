@@ -5,6 +5,7 @@ services:
       - "8000:8000"
     volumes:
       - ./models:/models:ro
+      - ./logs:/logs
     environment:
       CEPHALOAI_CHECKPOINT: /models/best_weights.pt
     restart: unless-stopped
