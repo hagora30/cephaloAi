@@ -19,6 +19,7 @@ from cephaloai.data.imaging import normalize_intensity, resize_affine, resize_gr
 from cephaloai.data.targets import heatmap_to_original
 from cephaloai.evaluate import load_model
 from cephaloai.measurements import measure, measurement_dicts
+from cephaloai.monitoring import confidence_statistics, image_statistics
 from cephaloai.tracing import render_tracing
 
 INPUT_SIZE = 768
@@ -35,6 +36,7 @@ class Prediction:
     points: NDArray[np.float64]  # (29, 2) in ORIGINAL image pixels
     confidence: NDArray[np.float64]  # (29,) heatmap peak value per landmark
     size_hw: tuple[int, int]  # original (height, width)
+    image_stats: dict[str, float]  # intensity summary of the resized input, for monitoring
 
 
 class Predictor:
@@ -54,7 +56,7 @@ class Predictor:
             output = self.model(tensor).float().cpu().numpy()
         points, confidence = decode_heatmaps(output[0])
         original = heatmap_to_original(points, (height, width), (INPUT_SIZE, INPUT_SIZE), STRIDE)
-        return Prediction(original, confidence, (height, width))
+        return Prediction(original, confidence, (height, width), image_statistics(resized))
 
 
 def find_images(path: Path) -> list[Path]:
@@ -97,6 +99,10 @@ def analyze_image(
         },
         "measurements": measurement_dicts(measurements),
         "warnings": warnings,
+        "diagnostics": {
+            **prediction.image_stats,
+            **confidence_statistics(prediction.confidence),
+        },
         "disclaimer": DISCLAIMER,
     }
     return record, tracing

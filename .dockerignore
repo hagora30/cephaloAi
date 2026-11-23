@@ -8,6 +8,8 @@ models
 tests
 configs
 scans
+logs
+monitoring
 mlruns
 mlflow.db
 *.pt
@@ -17,3 +19,5 @@ __pycache__
 .mypy_cache
 .pytest_cache
 .ruff_cache
+scans_normal
+*.zip
