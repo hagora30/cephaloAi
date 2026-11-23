@@ -1,5 +1,6 @@
 import csv
 import json
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -46,6 +47,20 @@ def test_ks_accepts_the_same_distribution_and_rejects_a_shifted_one() -> None:
     assert shifted_d > 0.3
 
 
+def test_ks_raises_no_false_alarms_on_discrete_features() -> None:
+    rng = np.random.default_rng(4)
+    sizes = np.array([1500.0, 1900.0, 2400.0])  # like image widths: a few values, many repeats
+    quantiles = np.array(_reference(rng.choice(sizes, 700, p=[0.5, 0.3, 0.2]))["quantiles"])
+    same = rng.choice(sizes, 150, p=[0.5, 0.3, 0.2])
+    mixed_differently = rng.choice(sizes, 150, p=[0.2, 0.3, 0.5])
+    _, same_p = ks_against_reference(same, quantiles, 700)
+    _, other_p = ks_against_reference(mixed_differently, quantiles, 700)
+    constant_d, _ = ks_against_reference(np.full(50, 1.0), np.ones(101), 700)
+    assert same_p > 0.05
+    assert other_p < 1e-6
+    assert constant_d == 0.0  # an identical constant feature must not look like drift
+
+
 def test_logger_writes_json_lines_and_is_a_no_op_without_a_directory(tmp_path: Path) -> None:
     RequestLogger(None).log({"status": 200})  # must not raise or create anything
     logger = RequestLogger(tmp_path / "logs")
@@ -55,6 +70,13 @@ def test_logger_writes_json_lines_and_is_a_no_op_without_a_directory(tmp_path: P
     assert [r["status"] for r in records] == [200, 400]
     assert "ts" in records[0]
     assert len(list((tmp_path / "logs").glob("requests-*.jsonl"))) == 1
+
+
+def test_logger_recreates_a_deleted_log_directory(tmp_path: Path) -> None:
+    logger = RequestLogger(tmp_path / "logs")
+    shutil.rmtree(tmp_path / "logs")  # e.g. someone clears the folder while the service runs
+    logger.log({"status": 200})
+    assert [r["status"] for r in read_logs(tmp_path / "logs")] == [200]
 
 
 def _requests(n: int, intensity: float, latency: float = 100.0) -> list[dict[str, object]]:
