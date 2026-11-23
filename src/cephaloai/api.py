@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import contextlib
 import io
+import logging
 import os
 import threading
 import time
@@ -37,6 +37,7 @@ class Service:
     latencies: deque[float] = field(default_factory=lambda: deque(maxlen=500))
     requests: int = 0
     failures: int = 0
+    log_failed: bool = False
 
 
 def _service(request: Request) -> Service:
@@ -55,12 +56,14 @@ def _note(request: Request, record: dict[str, Any]) -> None:
     """Remember per-image monitoring data for the request logger (never names or pixels)."""
     if not hasattr(request.state, "images"):
         request.state.images = []
+    # Without a pixel size the only warning is the "not provided" notice: not a plausibility issue.
+    plausibility = len(record["warnings"]) if record["pixel_size_mm"] is not None else 0
     request.state.images.append(
         {
             "width": record["width"],
             "height": record["height"],
             "pixel_size_provided": record["pixel_size_mm"] is not None,
-            "n_warnings": len(record["warnings"]),
+            "n_warnings": plausibility,
             **record["diagnostics"],
         }
     )
@@ -92,6 +95,10 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         service = Service(max_upload_bytes=limit, monitor=RequestLogger(directory))
+        logging.getLogger("uvicorn.error").info(
+            "request logging %s",
+            f"enabled in {directory}" if directory else "DISABLED (set CEPHALOAI_LOG_DIR)",
+        )
         try:
             service.predictor = Predictor(path, device)
         except Exception as error:  # the service must still start and report why via /health
@@ -129,8 +136,12 @@ def create_app(
                 "latency_ms": latency,
                 "images": getattr(request.state, "images", []),
             }
-            with contextlib.suppress(OSError, ValueError):  # monitoring must never break a request
+            try:
                 service.monitor.log(entry)
+            except (OSError, ValueError) as error:  # monitoring must never break a request...
+                if not service.log_failed:  # ...but it must not fail silently either
+                    service.log_failed = True
+                    logging.getLogger("uvicorn.error").warning("request logging failed: %r", error)
         return response
 
     @app.get("/health")
@@ -161,6 +172,7 @@ def create_app(
         return {
             "requests": service.requests,
             "failures": service.failures,
+            "request_logging": service.monitor.directory is not None and not service.log_failed,
             "window": len(latencies),
             "latency_ms": {
                 "p50": percentile(latencies, 50),
