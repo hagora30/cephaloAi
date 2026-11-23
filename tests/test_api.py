@@ -141,3 +141,4 @@ def test_requests_are_logged_without_file_names_and_stats_are_exposed(tmp_path: 
     assert stats["requests"] == 2
     assert stats["failures"] == 1
     assert stats["window"] == 1
+    assert stats["request_logging"] is True
