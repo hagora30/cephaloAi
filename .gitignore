@@ -52,3 +52,8 @@ mlflow.db
 .idea/
 .vscode/
 .DS_Store
+
+# ---- Local sample scans (patient radiographs) and packaging archives: never commit ----
+/scans/
+/scans_normal/
+*.zip
