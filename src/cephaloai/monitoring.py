@@ -54,21 +54,47 @@ def _ks_p_value(d: float, n: int, m: int) -> float:
     return max(0.0, min(1.0, 2.0 * total))
 
 
+def _reference_cdf(
+    value: float, quantiles: NDArray[np.float64], probabilities: NDArray[np.float64]
+) -> tuple[float, float]:
+    """(left limit, right limit) of the reference CDF at `value`.
+
+    They differ exactly when the reference has an atom there (a repeated quantile, for example
+    the many images with the same width). Comparing against only one of them would count the
+    atom's mass as a discrepancy even when the sample matches it perfectly.
+    """
+    low = int(np.searchsorted(quantiles, value, side="left"))
+    high = int(np.searchsorted(quantiles, value, side="right"))
+    if low < high:  # value equals one or more quantiles
+        return float(probabilities[low]), float(probabilities[high - 1])
+    if high == 0:
+        return 0.0, 0.0
+    if high == len(quantiles):
+        return 1.0, 1.0
+    q0, q1 = quantiles[high - 1], quantiles[high]
+    p0, p1 = probabilities[high - 1], probabilities[high]
+    interpolated = float(p0 + (value - q0) / (q1 - q0) * (p1 - p0))
+    return interpolated, interpolated
+
+
 def ks_against_reference(
     sample: NDArray[np.float64], quantiles: NDArray[np.float64], n_ref: int
 ) -> tuple[float, float]:
-    """KS distance between a sample and a reference given by its quantiles; returns (D, p)."""
+    """KS distance between a sample and a reference given by its quantiles; returns (D, p).
+
+    Both distributions are compared at every distinct value of either, using left and right
+    limits, so repeated values (ties) in the sample or the reference cause no false alarms.
+    """
     probabilities = np.linspace(0.0, 1.0, len(quantiles))
     ordered = np.sort(sample)
     m = len(ordered)
-    reference_cdf = np.interp(ordered, quantiles, probabilities)
-    above = float(np.max(np.arange(1, m + 1) / m - reference_cdf))
-    below = float(np.max(reference_cdf - np.arange(0, m) / m))
-    d = max(above, below)
+    d = 0.0
+    for value in np.union1d(ordered, quantiles):
+        ref_left, ref_right = _reference_cdf(float(value), quantiles, probabilities)
+        sample_left = float(np.searchsorted(ordered, value, side="left")) / m
+        sample_right = float(np.searchsorted(ordered, value, side="right")) / m
+        d = max(d, abs(sample_right - ref_right), abs(sample_left - ref_left))
     return d, _ks_p_value(d, n_ref, m)
-
-
-# --------------------------------------------------------------------------------- request logs
 
 
 class RequestLogger:
@@ -87,8 +113,10 @@ class RequestLogger:
         entry = {"ts": now.isoformat(timespec="seconds"), **record}
         line = json.dumps(entry, allow_nan=False)
         path = self.directory / f"requests-{now:%Y-%m-%d}.jsonl"
-        with self._lock, path.open("a", encoding="utf-8") as handle:
-            handle.write(line + "\n")
+        with self._lock:
+            self.directory.mkdir(parents=True, exist_ok=True)  # survives a deleted log folder
+            with path.open("a", encoding="utf-8") as handle:
+                handle.write(line + "\n")
 
 
 def read_logs(directory: Path) -> list[dict[str, Any]]:
@@ -98,9 +126,6 @@ def read_logs(directory: Path) -> list[dict[str, Any]]:
             if line.strip():
                 records.append(json.loads(line))
     return records
-
-
-# -------------------------------------------------------------------------------------- reference
 
 
 def build_reference(
@@ -227,6 +252,7 @@ def main(argv: list[str] | None = None) -> int:
     report = commands.add_parser("report", help="operational summary and drift test")
     report.add_argument("--logs", type=Path, default=Path("logs"))
     report.add_argument("--reference", type=Path, default=Path("monitoring/reference.json"))
+    report.add_argument("--since", help="only requests since this UTC time (e.g. 2026-11-17T09:30)")
     report.add_argument("--min-samples", type=int, default=30)
     report.add_argument("--alpha", type=float, default=0.01)
     report.add_argument("--out", type=Path, help="also write the report as JSON")
@@ -241,8 +267,11 @@ def main(argv: list[str] | None = None) -> int:
 
     reference_data = json.loads(args.reference.read_text(encoding="utf-8"))
     requests = read_logs(args.logs)
+    if args.since:
+        requests = [r for r in requests if r["ts"] >= args.since]  # ISO strings sort by time
     if not requests:
-        print(f"No request logs found in {args.logs}")
+        since = f" since {args.since}" if args.since else ""
+        print(f"No request logs found in {args.logs}{since}")
         return 1
     result = drift_report(requests, reference_data, args.min_samples, args.alpha)
     _print_report(result)
