@@ -35,7 +35,10 @@ service_account*.json
 # ---- Models, runs and experiment output (versioned by DVC / MLflow, not Git) ----
 /models/
 /artifacts/
-/outputs/
+/outputs/*
+!/outputs/inference/
+/outputs/inference/*
+!/outputs/inference/**
 /checkpoints/
 /mlruns/
 /logs/
