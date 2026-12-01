@@ -1,0 +1,250 @@
+{
+  "image": "cl9k69ka232k1088c6lhg4wkj.jpg",
+  "width": 708,
+  "height": 734,
+  "pixel_size_mm": 0.1,
+  "model": {
+    "checkpoint": "outputs\\baseline\\best_weights.pt",
+    "epoch": 59
+  },
+  "landmarks": {
+    "A": {
+      "x": 454.64,
+      "y": 423.58,
+      "confidence": 0.9789
+    },
+    "ANS": {
+      "x": 469.42,
+      "y": 408.57,
+      "confidence": 0.9872
+    },
+    "B": {
+      "x": 426.4,
+      "y": 567.95,
+      "confidence": 0.9796
+    },
+    "Me": {
+      "x": 403.95,
+      "y": 634.51,
+      "confidence": 0.9895
+    },
+    "N": {
+      "x": 461.03,
+      "y": 232.55,
+      "confidence": 0.9455
+    },
+    "Or": {
+      "x": 422.14,
+      "y": 326.38,
+      "confidence": 0.9771
+    },
+    "Pog": {
+      "x": 422.05,
+      "y": 611.39,
+      "confidence": 0.9875
+    },
+    "PNS": {
+      "x": 290.82,
+      "y": 397.25,
+      "confidence": 0.9665
+    },
+    "Pn": {
+      "x": 563.0,
+      "y": 386.27,
+      "confidence": 0.9679
+    },
+    "R": {
+      "x": 188.34,
+      "y": 416.64,
+      "confidence": 0.8615
+    },
+    "S": {
+      "x": 228.18,
+      "y": 243.1,
+      "confidence": 0.965
+    },
+    "Ar": {
+      "x": 171.8,
+      "y": 349.88,
+      "confidence": 0.9959
+    },
+    "Co": {
+      "x": 180.11,
+      "y": 309.85,
+      "confidence": 0.9558
+    },
+    "Gn": {
+      "x": 416.47,
+      "y": 627.01,
+      "confidence": 0.9721
+    },
+    "Go": {
+      "x": 202.43,
+      "y": 521.0,
+      "confidence": 0.988
+    },
+    "Po": {
+      "x": 142.81,
+      "y": 301.53,
+      "confidence": 0.9571
+    },
+    "LPM": {
+      "x": 390.37,
+      "y": 500.56,
+      "confidence": 0.9555
+    },
+    "LIT": {
+      "x": 463.17,
+      "y": 510.96,
+      "confidence": 0.9684
+    },
+    "LMT": {
+      "x": 369.72,
+      "y": 494.6,
+      "confidence": 0.9964
+    },
+    "UPM": {
+      "x": 384.96,
+      "y": 494.05,
+      "confidence": 0.9591
+    },
+    "UIA": {
+      "x": 439.6,
+      "y": 434.09,
+      "confidence": 0.9793
+    },
+    "UIT": {
+      "x": 477.03,
+      "y": 520.25,
+      "confidence": 0.9871
+    },
+    "UMT": {
+      "x": 367.5,
+      "y": 487.74,
+      "confidence": 0.9824
+    },
+    "LIA": {
+      "x": 407.23,
+      "y": 566.51,
+      "confidence": 0.9812
+    },
+    "Li": {
+      "x": 499.63,
+      "y": 552.53,
+      "confidence": 0.9928
+    },
+    "Ls": {
+      "x": 515.19,
+      "y": 492.32,
+      "confidence": 0.957
+    },
+    "N`": {
+      "x": 479.07,
+      "y": 237.26,
+      "confidence": 0.9656
+    },
+    "Pog`": {
+      "x": 467.42,
+      "y": 613.87,
+      "confidence": 0.9774
+    },
+    "Sn": {
+      "x": 506.8,
+      "y": 423.96,
+      "confidence": 0.9654
+    }
+  },
+  "measurements": [
+    {
+      "name": "SNA",
+      "value": 85.5,
+      "unit": "deg",
+      "definition": "angle S-N-A at nasion"
+    },
+    {
+      "name": "SNB",
+      "value": 81.5,
+      "unit": "deg",
+      "definition": "angle S-N-B at nasion"
+    },
+    {
+      "name": "ANB",
+      "value": 4.0,
+      "unit": "deg",
+      "definition": "SNA minus SNB"
+    },
+    {
+      "name": "SN-MP",
+      "value": 32.0,
+      "unit": "deg",
+      "definition": "SN line vs mandibular plane Go-Me"
+    },
+    {
+      "name": "PP-MP",
+      "value": 25.8,
+      "unit": "deg",
+      "definition": "palatal plane PNS-ANS vs mandibular plane Go-Me"
+    },
+    {
+      "name": "U1-SN",
+      "value": 110.9,
+      "unit": "deg",
+      "definition": "SN line vs upper incisor axis (tip to apex)"
+    },
+    {
+      "name": "U1-PP",
+      "value": 117.1,
+      "unit": "deg",
+      "definition": "palatal plane vs upper incisor axis (tip to apex)"
+    },
+    {
+      "name": "IMPA",
+      "value": 105.8,
+      "unit": "deg",
+      "definition": "mandibular plane vs lower incisor axis (tip-apex)"
+    },
+    {
+      "name": "Interincisal",
+      "value": 111.3,
+      "unit": "deg",
+      "definition": "upper vs lower incisor axis"
+    },
+    {
+      "name": "Nasolabial (approx.)",
+      "value": 116.8,
+      "unit": "deg",
+      "definition": "angle Pn-Sn-Ls at subnasale; pronasale stands in for the unannotated columella point"
+    },
+    {
+      "name": "Ls to E-line",
+      "value": -0.3,
+      "unit": "mm",
+      "definition": "upper lip to line Pn-Pog' (positive = in front of the line)"
+    },
+    {
+      "name": "Li to E-line",
+      "value": 0.6,
+      "unit": "mm",
+      "definition": "lower lip to line Pn-Pog' (positive = in front of the line)"
+    },
+    {
+      "name": "S-N length",
+      "value": 23.31,
+      "unit": "mm",
+      "definition": "distance sella to nasion"
+    },
+    {
+      "name": "Go-Me length",
+      "value": 23.13,
+      "unit": "mm",
+      "definition": "distance gonion to menton"
+    },
+    {
+      "name": "ANS-Me height",
+      "value": 23.52,
+      "unit": "mm",
+      "definition": "distance ANS to menton"
+    }
+  ],
+  "disclaimer": "Research prototype. Not a medical device. No clinical accuracy is claimed."
+}
