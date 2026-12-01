@@ -8,4 +8,5 @@ services:
       - ./logs:/logs
     environment:
       CEPHALOAI_CHECKPOINT: /models/best_weights.pt
+      CEPHALOAI_DEVICE: cpu
     restart: unless-stopped
