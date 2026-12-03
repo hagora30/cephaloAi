@@ -71,6 +71,12 @@ The configuration is defined in `configs/baseline.yaml`; the evaluation artifact
 
 Performance varies across devices. Small device groups are especially uncertain.
 
+<p align="center">
+  <img src="docs/figures/test-device-performance.png" alt="Test mean radial error and successful detection rate within two millimetres by imaging system, with overall clean-test references" width="100%">
+</p>
+
+This figure is generated from the saved test metrics with `python scripts/plot_device_metrics.py`. It uses the clean annotation mask for device subgroups; dashed lines show the overall clean-test MRE and SDR at 2 mm.
+
 | Device | Test images | MRE (mm) | SDR ≤ 2 mm |
 |---|---:|---:|---:|
 | Hyperion X5 | 21 | 0.425 | 99.51% |
@@ -176,9 +182,12 @@ python -m cephaloai.evaluate outputs/baseline/best_weights.pt --split test --out
 configs/                 Training configuration
 data/                    Dataset and DVC-managed data (not committed)
 models/                  Local inference checkpoints (not committed)
-outputs/                 Evaluation, training, and tracing artifacts (not committed)
+outputs/                 Generated results; evaluation and training artifacts are ignored
+outputs/inference/       Example prediction JSON, CSV, and tracing outputs
 src/cephaloai/           Model, data, training, evaluation, API, measurements, monitoring
 tests/                   Unit, integration, and API tests
+scripts/                 Image request utility and evaluation visualization
+docs/figures/            Evaluation figure used in this README
 ui/
   server.py              Combined web and inference application entry point
   static/                HTML, CSS, JavaScript, and SVG brand mark
